@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de Privacidade — MatchPoint</title>
+<style>
+body{font-family:Arial,sans-serif;background:#101010;color:#f5f5f5;margin:0;padding:32px 18px;line-height:1.65}
+main{max-width:900px;margin:auto;background:#1b1b1b;padding:32px;border-radius:16px}
+h1,h2{color:#b6ff3b}h3{color:#ff55c7}a{color:#b6ff3b}
+li{margin:8px 0}.voltar{display:inline-block;margin-bottom:20px}
+</style>
+</head>
+<body><main>
+<a class="voltar" href="{% url 'home' %}">← Voltar ao MatchPoint</a>
+<h1>MatchPoint — Política de Privacidade (LGPD)</h1>
+<p><strong>Versão 1.0 — 27 de novembro de 2026</strong></p>
+<p>Esta Política explica, em linguagem simples, como o MatchPoint trata dados pessoais, seguindo a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Antes de um lançamento comercial, o texto deve ser revisado juridicamente.</p>
+
+<h2>1. Resumo rápido</h2>
+<ul><li>A gente só pede os dados que precisa para te achar um parceiro de jogo.</li><li>Não vendemos seus dados para ninguém.</li><li>Você pode ver, corrigir ou apagar seus dados quando quiser.</li></ul>
+<p>Dúvidas: <a href="mailto:matchpoint.time@gmail.com">matchpoint.time@gmail.com</a></p>
+
+<h2>2. Quem cuida dos seus dados</h2>
+<p>O MatchPoint é um projeto do Time 4 da disciplina ENG4021 (Projeto de Software) da PUC-Rio. O time é o controlador dos dados, ou seja, quem decide como eles são usados. O contato do encarregado (DPO) é matchpoint.time@gmail.com.</p>
+
+<h2>3. Quais dados a gente coleta</h2>
+<ul>
+<li><strong>Cadastro:</strong> nome, e-mail, nome de usuário e senha (guardada por hash) para criar e proteger sua conta.</li>
+<li><strong>Perfil esportivo:</strong> esportes, nível, posição, dias e horários que joga, bairro ou praia preferida para sugerir parceiros compatíveis.</li>
+<li><strong>Foto de perfil:</strong> a foto que você escolher subir para outros jogadores te reconhecerem.</li>
+<li><strong>Interações:</strong> interesses enviados e recebidos, equipes, amistosos e mensagens privadas para fazer o app funcionar.</li>
+<li><strong>Segurança:</strong> bloqueios e denúncias para proteger a comunidade.</li>
+<li><strong>Dados técnicos:</strong> data e hora de acesso, navegador e endereço IP para segurança e correção de erros.</li>
+</ul>
+<p>O que a gente NÃO pede: CPF, documento, endereço completo, dados de saúde ou localização GPS em tempo real.</p>
+
+<h2>4. Por que podemos usar esses dados (base legal)</h2>
+<ul><li><strong>Execução de contrato (art. 7º, V):</strong> para entregar o serviço que você pediu ao se cadastrar.</li><li><strong>Consentimento (art. 7º, I):</strong> para a foto de perfil e para e-mails de novidades. Você pode retirar quando quiser.</li><li><strong>Legítimo interesse (art. 7º, IX):</strong> para segurança, prevenção de golpes e melhoria do app.</li><li><strong>Obrigação legal (art. 7º, II):</strong> o Marco Civil da Internet manda guardar registros de acesso por 6 meses.</li></ul>
+
+<h2>5. Quem vê seus dados</h2>
+<ul><li>Outros jogadores veem seu perfil público: nome, foto, esportes, nível e região. Seu e-mail nunca aparece.</li><li>Mensagens privadas só são vistas por quem participa da conversa. O time só acessa uma conversa se ela for denunciada.</li><li>Donos de rede e quadras parceiras recebem apenas o nome de quem marcou o jogo no espaço deles.</li><li>Serviços de tecnologia que hospedam o site e enviam e-mails processam dados só para manter o serviço funcionando.</li><li>Autoridades recebem dados apenas se houver ordem judicial ou obrigação legal.</li></ul>
+
+<h2>6. Por quanto tempo guardamos</h2>
+<ul><li>Dados da conta enquanto sua conta estiver ativa.</li><li>Se você excluir a conta, apagamos seu perfil e suas fotos em até 30 dias.</li><li>Registros de acesso ficam guardados por 6 meses, como manda a lei.</li><li>Denúncias graves podem ser guardadas por mais tempo para proteger outros usuários.</li></ul>
+
+<h2>7. Seus direitos (art. 18 da LGPD)</h2>
+<p>Você pode, a qualquer momento:</p>
+<ol><li>Confirmar se usamos seus dados e pedir uma cópia.</li><li>Corrigir dados errados (a maioria dá para corrigir sozinho em “Editar perfil”).</li><li>Pedir para apagar seus dados ou excluir a conta.</li><li>Retirar o consentimento da foto ou dos e-mails.</li><li>Saber com quem compartilhamos.</li><li>Reclamar na ANPD (Autoridade Nacional de Proteção de Dados).</li></ol>
+<p>Para qualquer pedido, mande e-mail para <a href="mailto:matchpoint.time@gmail.com">matchpoint.time@gmail.com</a> com o assunto “LGPD”. O documento prevê resposta em até 15 dias.</p>
+
+<h2>8. Como protegemos seus dados</h2>
+<ul><li>Senhas guardadas com hash PBKDF2 pelo Django; nem o time consegue ver sua senha original.</li><li>Site com HTTPS.</li><li>Acesso ao banco de dados só para quem desenvolve o projeto.</li><li>Recuperação de senha por link enviado ao seu e-mail.</li><li>Se acontecer algum vazamento que possa te prejudicar, avisamos você e a ANPD.</li></ul>
+
+<h2>9. Cookies</h2>
+<p>Usamos só cookies essenciais: o de sessão (para você continuar logado) e o de segurança CSRF (que protege formulários). Não usamos cookies de propaganda.</p>
+
+<h2>10. Menores de idade</h2>
+<p>Nesta versão do sistema, o cadastro está disponível apenas para maiores de 18 anos. Ainda não existe um fluxo para registrar autorização e acompanhamento de responsável legal para menores.</p>
+
+<h2>11. Mudanças nesta política</h2>
+<p>Se a política mudar, avisamos por e-mail ou no site, mostrando a data da nova versão.</p>
+</main></body></html>

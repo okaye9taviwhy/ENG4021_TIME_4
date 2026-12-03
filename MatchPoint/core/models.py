@@ -29,6 +29,7 @@ class PerfilUsuario(models.Model):
     tempo_jogo = models.CharField(max_length=30, blank=True)
     dias_disponiveis = models.JSONField(default=list, blank=True)
     horarios_disponiveis = models.JSONField(default=list, blank=True)
+    termos_aceitos_em = models.DateTimeField(blank=True, null=True)
 
     def __str__(self):
         return self.usuario.username
@@ -163,3 +164,72 @@ class ParticipacaoEquipe(models.Model):
 
     def __str__(self):
         return self.usuario.username
+
+# SISTEMA DE BLOQUEIOS E DENUNCIAS - SPRINT FINAL
+
+class Bloqueio(models.Model):
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="bloqueios_realizados"
+    )
+
+    bloqueado = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="bloqueios_recebidos"
+    )
+
+    data_hora = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("usuario", "bloqueado")
+
+    def __str__(self):
+        return f"{self.usuario} bloqueou {self.bloqueado}"
+
+
+class Denuncia(models.Model):
+
+    denunciante = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="denuncias_realizadas"
+    )
+
+    denunciado = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="denuncias_recebidas"
+    )
+
+    motivo = models.CharField(max_length=100)
+
+    descricao = models.TextField()
+
+    status = models.CharField(
+        max_length=30,
+        default="Pendente"
+    )
+
+    data_hora = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Denuncia {self.id} - {self.motivo}"
+
+class AceiteLegal(models.Model):
+    """Registra a versão dos documentos legais aceita no cadastro."""
+
+    id = models.BigAutoField(primary_key=True)
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="aceite_legal",
+    )
+    versao_termos = models.CharField(max_length=20, default="1.0")
+    versao_privacidade = models.CharField(max_length=20, default="1.0")
+    aceito_em = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Aceite legal de {self.usuario.username}"

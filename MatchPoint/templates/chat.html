@@ -7,24 +7,16 @@
     <meta charset="UTF-8">
     <title>Chat - MatchPoint</title>
 
+    <link rel="stylesheet" href="{% static 'estilo.css' %}">
     <link rel="stylesheet" href="{% static 'chat.css' %}">
 </head>
 
 <body>
 
-<header>
-    <a href="{% url 'home' %}" class="logo">
-        match<span>point.</span>
-    </a>
-
-    <nav>
-        <a href="{% url 'minhas_conversas' %}">
-            Voltar para conversas
-        </a>
-    </nav>
-</header>
+{% include "partials/navbar.html" %}
 
 <main>
+    {% if messages %}{% for message in messages %}<p class="aviso">{{ message }}</p>{% endfor %}{% endif %}
 
     <h1>Conversa com {{ destinatario.get_full_name }}</h1>
 
@@ -32,6 +24,7 @@
         Você está conversando como:
         <strong>{{ usuario_atual.get_full_name }}</strong>
     </p>
+
 
     <section class="caixa">
 

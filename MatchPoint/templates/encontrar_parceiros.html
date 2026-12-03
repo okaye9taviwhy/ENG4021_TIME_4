@@ -10,20 +10,7 @@
 </head>
 
 <body class="parceiros-page">
-    <header class="parceiros-navbar">
-        <a href="{% url 'home' %}" class="parceiros-logo">
-            match<span>point</span><b>.</b>
-        </a>
-
-        <nav class="parceiros-nav">
-            <a href="{% url 'home' %}">Início</a>
-            <a href="{% url 'encontrar_parceiros' %}" class="parceiros-nav-ativo">Encontrar parceiros</a>
-            <a href="{% url 'agendar_quadras' %}">Agendar quadras</a>
-            <a href="{% url 'amistosos' %}">Amistosos</a>
-            <a href="{% url 'como_funciona' %}">Como funciona</a>
-            <a href="{% url 'editar_usuario' %}">Meu perfil</a>
-        </nav>
-    </header>
+    {% include "partials/navbar.html" %}
 
     <main class="parceiros-main">
         <section class="parceiros-intro">

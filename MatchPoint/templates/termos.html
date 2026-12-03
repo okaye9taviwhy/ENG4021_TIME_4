@@ -1,0 +1,19 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termos de Uso — MatchPoint</title>
+<style>
+body{font-family:Arial,sans-serif;background:#101010;color:#f5f5f5;margin:0;padding:32px 18px;line-height:1.65}
+main{max-width:900px;margin:auto;background:#1b1b1b;padding:32px;border-radius:16px}
+h1,h2{color:#b6ff3b}h3{color:#ff55c7}a{color:#b6ff3b}
+li{margin:8px 0}.voltar{display:inline-block;margin-bottom:20px}
+</style>
+</head>
+<body><main>
+<a class="voltar" href="{% url 'home' %}">← Voltar ao MatchPoint</a>
+{% include "partials/termos_conteudo.html" %}
+<p><a href="{% url 'privacidade' %}">Consultar também a Política de Privacidade</a></p>
+</main></body></html>

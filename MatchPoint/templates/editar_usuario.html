@@ -6,11 +6,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MatchPoint - Meu Perfil</title>
+    <link rel="stylesheet" href="{% static 'estilo.css' %}">
+    <link rel="stylesheet" href="{% static 'parceiros.css' %}">
     <link rel="stylesheet" href="{% static 'cadastro.css' %}">
 </head>
-<body>
+<body class="parceiros-page">
 
-    <a class="inicio" href="{% url 'home' %}">← Voltar</a>
+    {% include "partials/navbar.html" %}
 
     <div class="container">
         <h1>MatchPoint</h1>
@@ -38,9 +40,9 @@
                 </div>
 
                 <div class="campo">
-                    <label for="idade">Idade:</label>
+                    <label for="idade">Idade (18 anos ou mais):</label>
                     <input type="number" id="idade" name="idade"
-                           min="10" max="100"
+                           min="18" max="100"
                            value="{{ perfil.idade|default:'' }}" required>
                 </div>
 
@@ -147,9 +149,38 @@
             </div>
         </form>
 
+        <div class="acoes-conta" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:24px;">
+            <a class="botao" href="{% url 'minhas_conversas' %}">Minhas mensagens</a>
+        </div>
+
+        <section id="jogadores-bloqueados" style="margin-top:32px; padding:20px; border:1px solid #303030; border-radius:12px;">
+            <h2>Jogadores bloqueados</h2>
+            <p>Esses jogadores não aparecem nas suas buscas e sugestões. Você pode desbloqueá-los quando quiser.</p>
+            {% for bloqueio in bloqueios %}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #303030;">
+                    <span>{{ bloqueio.bloqueado.get_full_name|default:bloqueio.bloqueado.username }}</span>
+                    <form method="post" action="{% url 'desbloquear_jogador' bloqueio.bloqueado.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="botao botao-cancelar">Desbloquear</button>
+                    </form>
+                </div>
+            {% empty %}
+                <p>Você não bloqueou nenhum jogador.</p>
+            {% endfor %}
+        </section>
+
         <p class="rodape">
             <a class="link" href="{% url 'password_change' %}">Trocar senha</a>
         </p>
+
+        <section style="margin-top:32px; padding:18px; border:1px solid #b94b4b; border-radius:10px;">
+            <h2 style="color:#b94b4b;">Excluir conta</h2>
+            <p>Esta ação apaga sua conta e os dados associados. Ela não pode ser desfeita.</p>
+            <a href="{% url 'remover_usuario' %}" class="botao"
+               style="background:#a62929; display:inline-block; text-decoration:none;">
+                Excluir minha conta
+            </a>
+        </section>
     </div>
 
 </body>

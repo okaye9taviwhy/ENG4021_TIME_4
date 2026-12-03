@@ -14,16 +14,7 @@
 
 <body class="usuarios-page">
 
-    <header class="usuarios-navbar">
-        <a href="{% url 'home' %}" class="usuarios-logo">
-            match<span>point</span><b>.</b>
-        </a>
-
-        <nav class="usuarios-nav">
-            <a href="{% url 'home' %}">Início</a>
-            <a href="{% url 'editar_usuario' %}">Meu perfil</a>
-        </nav>
-    </header>
+    {% include "partials/navbar.html" %}
 
     <main class="usuarios-main">
 

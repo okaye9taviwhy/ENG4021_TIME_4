@@ -1,205 +1,89 @@
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Equipes - MatchPoint</title>
-
+    <link rel="stylesheet" href="{% static 'estilo.css' %}">
     <link rel="stylesheet" href="{% static 'equipes.css' %}">
 </head>
-
 <body>
-
-<header>
-    <a href="{% url 'home' %}">MatchPoint</a>
-    <a href="{% url 'encontrar_parceiros' %}">Encontrar parceiros</a>
-</header>
-
+{% include "partials/navbar.html" %}
 <main>
-
     <h1>Equipes Esportivas</h1>
-
-    <p>Crie sua equipe e encontre pessoas para jogar!</p>
-
-
-    <!-- TROCAR JOGADOR -->
+    <p>Crie sua equipe ou solicite entrada em uma equipe existente.</p>
 
     <section>
-
-        <h2>Jogador atual: {{ usuario_atual.get_full_name }}</h2>
-
-        <form method="post" action="{% url 'trocar_jogador' %}">
-            {% csrf_token %}
-
-            <select name="jogador">
-                <option value="ana">Ana Silva</option>
-                <option value="pedro">Pedro Costa</option>
-                <option value="julia">Julia Martins</option>
-            </select>
-
-            <button type="submit">Trocar jogador</button>
-
-        </form>
-
+        <h2>Conectado como {{ request.user.get_full_name|default:request.user.username }}</h2>
+        <p>O criador de uma equipe é automaticamente sua conta conectada.</p>
     </section>
 
-
-    <!-- CRIAR EQUIPE -->
-
     <section>
-
         <h2>Criar equipe</h2>
-
         <form method="post">
             {% csrf_token %}
-
-            <input
-                type="text"
-                name="nome"
-                placeholder="Nome da equipe"
-                required
-            >
-
+            <input type="text" name="nome" placeholder="Nome da equipe" maxlength="100" required>
             <select name="esporte" required>
-
                 <option value="">Escolha o esporte</option>
-
                 {% for esporte in esportes %}
-
-                    <option value="{{ esporte.id }}">
-                        {{ esporte.nome }}
-                    </option>
-
+                    <option value="{{ esporte.id }}">{{ esporte.nome }}</option>
                 {% endfor %}
-
             </select>
-
             <button type="submit">Criar equipe</button>
-
         </form>
-
     </section>
 
-
-    <!-- EQUIPES CADASTRADAS -->
-
     <h2>Equipes disponíveis</h2>
-
     {% for equipe in equipes %}
-
         <div class="card">
-
             <h3>{{ equipe.nome }}</h3>
-
             <p>Esporte: {{ equipe.esporte.nome }}</p>
-
-            <p>Criador: {{ equipe.criador.get_full_name }}</p>
-
-
-            <!-- INTEGRANTES -->
+            <p>Criador: {{ equipe.criador.get_full_name|default:equipe.criador.username }}</p>
 
             <h4>Integrantes</h4>
-
             {% for participante in participacoes %}
-
-                {% if participante.equipe_id == equipe.id %}
-
-                    {% if participante.status == "aceito" %}
-
-                        <p>
-                            {{ participante.usuario.get_full_name }}
-                        </p>
-
-                    {% endif %}
-
+                {% if participante.equipe_id == equipe.id and participante.status == "aceito" %}
+                    <p>{{ participante.usuario.get_full_name|default:participante.usuario.username }}</p>
                 {% endif %}
-
             {% endfor %}
 
-
-            <!-- SOLICITAR ENTRADA -->
-
-            {% if equipe.criador != usuario_atual %}
-
-                <form
-                    method="post"
-                    action="{% url 'solicitar_entrada' equipe.id %}"
-                >
-                    {% csrf_token %}
-
-                    <button type="submit">
-                        Solicitar entrada
-                    </button>
-
-                </form>
-
+            {% if equipe.criador_id != request.user.id %}
+                {% if not equipe.status_usuario %}
+                    <form method="post" action="{% url 'solicitar_entrada' equipe.id %}">
+                        {% csrf_token %}
+                        <button type="submit">Solicitar entrada</button>
+                    </form>
+                {% elif equipe.status_usuario == "pendente" %}
+                    <p>Sua solicitação está aguardando resposta.</p>
+                {% elif equipe.status_usuario == "aceito" %}
+                    <p>Você já faz parte desta equipe.</p>
+                {% elif equipe.status_usuario == "recusado" %}
+                    <form method="post" action="{% url 'solicitar_entrada' equipe.id %}">
+                        {% csrf_token %}
+                        <button type="submit">Solicitar entrada novamente</button>
+                    </form>
+                {% endif %}
             {% endif %}
 
-
-            <!-- RESPONDER SOLICITAÇÕES -->
-
-            {% if equipe.criador == usuario_atual %}
-
+            {% if equipe.criador_id == request.user.id %}
                 <h4>Solicitações recebidas</h4>
-
                 {% for participante in participacoes %}
-
-                    {% if participante.equipe_id == equipe.id %}
-
-                        {% if participante.status == "pendente" %}
-
-                            <p>
-                                {{ participante.usuario.get_full_name }}
-                                quer entrar na equipe.
-                            </p>
-                            <a href="{% url 'perfil_equipe' participante.usuario.id %}">
-                            <button type="button">Ver perfil</button>
-                            </a>
-
-                            <form
-                                method="post"
-                                action="{% url 'responder_solicitacao' participante.id %}"
-                            >
-                                {% csrf_token %}
-
-                                <button
-                                    type="submit"
-                                    name="resposta"
-                                    value="aceito"
-                                >
-                                    Aceitar
-                                </button>
-
-                                <button
-                                    type="submit"
-                                    name="resposta"
-                                    value="recusado"
-                                >
-                                    Recusar
-                                </button>
-
-                            </form>
-
-                        {% endif %}
-
+                    {% if participante.equipe_id == equipe.id and participante.status == "pendente" %}
+                        <p>{{ participante.usuario.get_full_name|default:participante.usuario.username }} quer entrar na equipe.</p>
+                        <a href="{% url 'perfil_equipe' participante.usuario.id %}">Ver perfil</a>
+                        <form method="post" action="{% url 'responder_solicitacao' participante.id %}">
+                            {% csrf_token %}
+                            <button type="submit" name="resposta" value="aceito">Aceitar</button>
+                            <button type="submit" name="resposta" value="recusado">Recusar</button>
+                        </form>
                     {% endif %}
-
                 {% endfor %}
-
             {% endif %}
-
         </div>
-
     {% empty %}
-
         <p>Nenhuma equipe cadastrada.</p>
-
     {% endfor %}
-
 </main>
-
 </body>
 </html>

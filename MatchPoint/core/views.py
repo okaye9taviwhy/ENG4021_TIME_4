@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.contrib.auth import update_session_auth_hash
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
@@ -12,9 +13,84 @@ from django.core.files.images import get_image_dimensions
 from .models import (
     PerfilUsuario, Esporte, PerfilEsporte,
     Interesse, Equipe, ParticipacaoEquipe,
-    Match, Conversa, Mensagem
+    Match, Conversa, Mensagem,
+    Bloqueio, Denuncia, AceiteLegal
 )
-from django.conf import settings
+
+def termos_uso(request):
+    return render(request, "termos.html")
+
+def politica_privacidade(request):
+    return render(request, "privacidade.html")    
+
+@login_required
+def seguranca(request):
+    """Mantém links antigos funcionando; a gestão fica em Meu perfil."""
+    return redirect("editar_usuario")
+
+
+def ids_usuarios_bloqueados(usuario):
+    """Retorna usuários bloqueados por mim ou que me bloquearam."""
+    por_mim = Bloqueio.objects.filter(usuario=usuario).values_list(
+        "bloqueado_id", flat=True
+    )
+    por_eles = Bloqueio.objects.filter(bloqueado=usuario).values_list(
+        "usuario_id", flat=True
+    )
+    return set(por_mim).union(por_eles)
+
+
+@login_required
+@require_POST
+def bloquear_jogador(request, usuario_id):
+    jogador = get_object_or_404(User, pk=usuario_id, is_active=True)
+    if jogador == request.user:
+        messages.error(request, "Você não pode bloquear a si mesmo.")
+    else:
+        _, criado = Bloqueio.objects.get_or_create(
+            usuario=request.user, bloqueado=jogador
+        )
+        if criado:
+            messages.success(request, "Jogador bloqueado.")
+        else:
+            messages.info(request, "Esse jogador já está bloqueado.")
+    return redirect("perfil_publico", usuario_id=usuario_id)
+
+
+@login_required
+@require_POST
+def desbloquear_jogador(request, usuario_id):
+    jogador = get_object_or_404(User, pk=usuario_id)
+    Bloqueio.objects.filter(usuario=request.user, bloqueado=jogador).delete()
+    messages.success(request, "Jogador desbloqueado.")
+    destino = request.POST.get("next")
+    if destino == "perfil":
+        return redirect("perfil_publico", usuario_id=usuario_id)
+    return redirect("editar_usuario")
+
+
+@login_required
+@require_POST
+def denunciar_jogador(request, usuario_id):
+    jogador = get_object_or_404(User, pk=usuario_id, is_active=True)
+    motivo = request.POST.get("motivo", "").strip()
+    descricao = request.POST.get("descricao", "").strip()
+
+    if jogador == request.user:
+        messages.error(request, "Você não pode denunciar a si mesmo.")
+    elif not motivo or not descricao:
+        messages.error(request, "Informe o motivo e descreva o ocorrido.")
+    elif len(motivo) > 100:
+        messages.error(request, "O motivo deve ter até 100 caracteres.")
+    else:
+        Denuncia.objects.create(
+            denunciante=request.user,
+            denunciado=jogador,
+            motivo=motivo,
+            descricao=descricao,
+        )
+        messages.success(request, "Denúncia enviada para análise.")
+    return redirect("perfil_publico", usuario_id=usuario_id)
 
 @login_required
 def editar_usuario(request):
@@ -161,6 +237,8 @@ def editar_usuario(request):
         "esportes_selecionados": esportes_selecionados,
         "dias_selecionados": perfil.dias_disponiveis,
         "horarios_selecionados": perfil.horarios_disponiveis,
+        "bloqueios": Bloqueio.objects.filter(usuario=usuario)
+            .select_related("bloqueado").order_by("bloqueado__first_name"),
     })
 
 
@@ -209,8 +287,11 @@ def cadastro_usuario(request):
         esportes_selecionados = request.POST.getlist("esportes")
         dias = request.POST.getlist("dias")
         horarios = request.POST.getlist("horarios")
+        aceitou_documentos = request.POST.get("aceitou_documentos")
 
-        if not username or not nome or not email or not senha:
+        if not aceitou_documentos:
+            erro = "É necessário ler e aceitar os Termos de Uso e a Política de Privacidade para criar sua conta."
+        elif not username or not nome or not email or not senha:
             erro = "Preencha todos os campos."
         elif tempo_jogo not in [
             "iniciante",
@@ -249,6 +330,11 @@ def cadastro_usuario(request):
                         tempo_jogo=tempo_jogo,
                         dias_disponiveis=dias,
                         horarios_disponiveis=horarios,
+                    )
+                    AceiteLegal.objects.create(
+                        usuario=usuario,
+                        versao_termos="1.0",
+                        versao_privacidade="1.0",
                     )
 
                     nomes_esportes = {
@@ -402,28 +488,37 @@ def perfil_publico(request, usuario_id):
     jogador = get_object_or_404(User, pk=usuario_id, is_active=True)
 
     esportes = (
-        PerfilEsporte.objects
-        .filter(usuario=jogador)
-        .select_related("esporte")
-        .order_by("esporte__nome")
+        PerfilEsporte.objects.filter(usuario=jogador)
+        .select_related("esporte").order_by("esporte__nome")
     )
-
-    # Esportes que o usuário logado também pratica
     meus_esportes = set(
-        PerfilEsporte.objects
-        .filter(usuario=request.user)
+        PerfilEsporte.objects.filter(usuario=request.user)
         .values_list("esporte_id", flat=True)
     )
-
-    interesse_enviado = Interesse.objects.filter(
-        usuario_origem=request.user,
-        usuario_destino=jogador,
+    bloqueado_por_mim = Bloqueio.objects.filter(
+        usuario=request.user, bloqueado=jogador
     ).exists()
-
-    interesse_recebido = Interesse.objects.filter(
-        usuario_origem=jogador,
-        usuario_destino=request.user,
+    bloqueou_voce = Bloqueio.objects.filter(
+        usuario=jogador, bloqueado=request.user
     ).exists()
+    interacao_bloqueada = bloqueado_por_mim or bloqueou_voce
+
+    interesse_enviado = False
+    interesse_recebido = False
+    if jogador != request.user and not interacao_bloqueada:
+        interesse_enviado = Interesse.objects.filter(
+            usuario_origem=request.user, usuario_destino=jogador
+        ).exists()
+        interesse_recebido = Interesse.objects.filter(
+            usuario_origem=jogador, usuario_destino=request.user
+        ).exists()
+
+    chat_disponivel = False
+    if jogador != request.user and not interacao_bloqueada:
+        chat_disponivel = Match.objects.filter(
+            Q(usuario_1=request.user, usuario_2=jogador)
+            | Q(usuario_1=jogador, usuario_2=request.user)
+        ).exists()
 
     return render(request, "perfil_publico.html", {
         "jogador": jogador,
@@ -432,6 +527,10 @@ def perfil_publico(request, usuario_id):
         "e_voce": jogador == request.user,
         "interesse_enviado": interesse_enviado,
         "interesse_recebido": interesse_recebido,
+        "bloqueado_por_mim": bloqueado_por_mim,
+        "bloqueou_voce": bloqueou_voce,
+        "interacao_bloqueada": interacao_bloqueada,
+        "chat_disponivel": chat_disponivel,
     })
 
 
@@ -451,10 +550,12 @@ def encontrar_parceiros(request):
     nivel_selecionado = request.GET.get("nivel", "")
     search_query = request.GET.get("search", "").strip()
 
+    ids_bloqueados = ids_usuarios_bloqueados(request.user)
     jogadores = (
         PerfilEsporte.objects
         .select_related("usuario", "esporte")
         .exclude(usuario=request.user)
+        .exclude(usuario_id__in=ids_bloqueados)
     )
 
     if esporte_selecionado.isdigit():
@@ -493,10 +594,9 @@ def demonstrar_interesse(request, usuario_id):
     jogador = get_object_or_404(User, pk=usuario_id)
 
     if jogador == request.user:
-        messages.error(
-            request,
-            "Você não pode demonstrar interesse em si mesmo."
-        )
+        messages.error(request, "Você não pode demonstrar interesse em si mesmo.")
+    elif jogador.id in ids_usuarios_bloqueados(request.user):
+        messages.error(request, "Não é possível interagir com esse jogador.")
     else:
         _, criado = Interesse.objects.get_or_create(
             usuario_origem=request.user,
@@ -522,9 +622,11 @@ def demonstrar_interesse(request, usuario_id):
 
 @login_required
 def meus_interesses(request):
+    ids_bloqueados = ids_usuarios_bloqueados(request.user)
     recebidos = (
         Interesse.objects
         .filter(usuario_destino=request.user)
+        .exclude(usuario_origem_id__in=ids_bloqueados)
         .select_related("usuario_origem__perfil")
         .order_by("-data_hora")
     )
@@ -532,6 +634,7 @@ def meus_interesses(request):
     enviados = (
         Interesse.objects
         .filter(usuario_origem=request.user)
+        .exclude(usuario_destino_id__in=ids_bloqueados)
         .select_related("usuario_destino__perfil")
         .order_by("-data_hora")
     )
@@ -562,6 +665,10 @@ def responder_interesse(request, interesse_id):
     jogador = interesse.usuario_origem
     nome = jogador.get_full_name() or jogador.username
     resposta = request.POST.get("resposta")
+
+    if jogador.id in ids_usuarios_bloqueados(request.user):
+        messages.error(request, "Não é possível responder a esse interesse porque existe um bloqueio entre as contas.")
+        return redirect("meus_interesses")
 
     if interesse.status != "pendente":
         messages.info(request, "Você já respondeu esse interesse.")
@@ -698,10 +805,12 @@ def sugestoes_parceiros(request):
     for perfil in meus_esportes:
         meus_niveis[perfil.esporte_id] = perfil.nivel
 
+    ids_bloqueados = ids_usuarios_bloqueados(request.user)
     perfis = (
         PerfilEsporte.objects
         .filter(esporte_id__in=list(meus_niveis), usuario__is_active=True)
         .exclude(usuario=request.user)
+        .exclude(usuario_id__in=ids_bloqueados)
         .select_related("usuario__perfil", "esporte")
     )
 
@@ -750,101 +859,40 @@ def sugestoes_parceiros(request):
 # EQUIPES ESPORTIVAS - SPRINT 7
 
 
-# Verificar se estamos testando no computador local
-def teste_local(request):
-    return settings.DEBUG and request.get_host().split(":")[0] in [
-        "127.0.0.1", "localhost"
-    ]
-
-
-# Escolher qual jogador estamos simulando
-def jogador_atual(request):
-
-    nome = request.session.get("jogador", "ana")
-
-    jogadores = {
-        "ana": ("Ana", "Silva"),
-        "pedro": ("Pedro", "Costa"),
-        "julia": ("Julia", "Martins")
-    }
-
-    if nome not in jogadores:
-        nome = "ana"
-
-    primeiro_nome, sobrenome = jogadores[nome]
-
-    usuario, criado = User.objects.get_or_create(
-        username="teste_equipe_" + nome
-    )
-
-    if criado:
-        usuario.first_name = primeiro_nome
-        usuario.last_name = sobrenome
-        usuario.set_unusable_password()
-        usuario.save()
-
-    return usuario
-
-
-# Trocar de jogador
-def trocar_jogador(request):
-
-    if not teste_local(request):
-        return redirect("home")
-
-    if request.method == "POST":
-
-        jogador = request.POST.get("jogador")
-
-        if jogador in ["ana", "pedro", "julia"]:
-            request.session["jogador"] = jogador
-
-    if request.POST.get("origem") == "conversas":
-        return redirect("minhas_conversas")
-
-    return redirect("equipes")
-
-
 # Página principal das equipes
+@login_required
 def equipes(request):
+    usuario = request.user
 
-    if not teste_local(request):
-        return redirect("home")
-
-    usuario = jogador_atual(request)
-
-    # Criar equipe
+    # O criador da equipe é sempre o usuário autenticado.
     if request.method == "POST":
-
         nome = request.POST.get("nome", "").strip()
         esporte_id = request.POST.get("esporte")
+        esporte = Esporte.objects.filter(id=esporte_id).first()
 
-        if nome and esporte_id:
+        if nome and esporte:
+            equipe = Equipe.objects.create(
+                nome=nome,
+                esporte=esporte,
+                criador=usuario
+            )
+            ParticipacaoEquipe.objects.get_or_create(
+                equipe=equipe,
+                usuario=usuario,
+                defaults={"status": "aceito"}
+            )
+            return redirect("equipes")
 
-            esporte = Esporte.objects.filter(id=esporte_id).first()
-
-            if esporte:
-
-                equipe = Equipe.objects.create(
-                    nome=nome,
-                    esporte=esporte,
-                    criador=usuario
-                )
-
-                # O criador entra automaticamente na equipe
-                ParticipacaoEquipe.objects.create(
-                    equipe=equipe,
-                    usuario=usuario,
-                    status="aceito"
-                )
-
-                return redirect("equipes")
-
-    lista_equipes = Equipe.objects.all()
+    lista_equipes = list(Equipe.objects.select_related("esporte", "criador"))
+    for equipe in lista_equipes:
+        equipe.status_usuario = ParticipacaoEquipe.objects.filter(
+            equipe=equipe, usuario=usuario
+        ).values_list("status", flat=True).first()
 
     esportes = Esporte.objects.all()
-
-    participacoes = ParticipacaoEquipe.objects.all()
+    participacoes = ParticipacaoEquipe.objects.select_related(
+        "equipe", "usuario"
+    ).all()
 
     return render(request, "equipes.html", {
         "equipes": lista_equipes,
@@ -854,79 +902,53 @@ def equipes(request):
     })
 
 
-# Solicitar entrada em uma equipe
+@login_required
+@require_POST
 def solicitar_entrada(request, equipe_id):
+    usuario = request.user
+    equipe = get_object_or_404(Equipe, id=equipe_id)
 
-    if not teste_local(request):
-        return redirect("home")
-
-    if request.method == "POST":
-
-        usuario = jogador_atual(request)
-
-        equipe = get_object_or_404(Equipe, id=equipe_id)
-
-        if equipe.criador != usuario:
-
-            participacao = ParticipacaoEquipe.objects.filter(
-                equipe=equipe,
-                usuario=usuario
-            ).first()
-
-            if participacao is None:
-
-                ParticipacaoEquipe.objects.create(
-                    equipe=equipe,
-                    usuario=usuario,
-                    status="pendente"
-                )
-
-            elif participacao.status == "recusado":
-
-                participacao.status = "pendente"
-                participacao.save()
-
-    return redirect("equipes")
-
-
-# Aceitar ou recusar jogadores
-def responder_solicitacao(request, participacao_id):
-
-    if not teste_local(request):
-        return redirect("home")
-
-    if request.method == "POST":
-
-        usuario = jogador_atual(request)
-
-        participacao = get_object_or_404(
-            ParticipacaoEquipe,
-            id=participacao_id
+    # O criador já faz parte da própria equipe.
+    if equipe.criador_id != usuario.id:
+        participacao, criada = ParticipacaoEquipe.objects.get_or_create(
+            equipe=equipe,
+            usuario=usuario,
+            defaults={"status": "pendente"}
         )
-
-        resposta = request.POST.get("resposta")
-
-        # Apenas o criador pode responder
-        if participacao.equipe.criador == usuario:
-
-            if participacao.status == "pendente":
-
-                if resposta == "aceito" or resposta == "recusado":
-
-                    participacao.status = resposta
-                    participacao.save()
+        if not criada and participacao.status == "recusado":
+            participacao.status = "pendente"
+            participacao.save(update_fields=["status"])
 
     return redirect("equipes")
 
-# Visualizar perfil de um jogador
+
+@login_required
+@require_POST
+def responder_solicitacao(request, participacao_id):
+    participacao = get_object_or_404(
+        ParticipacaoEquipe.objects.select_related("equipe"),
+        id=participacao_id
+    )
+    resposta = request.POST.get("resposta")
+
+    # Somente o criador da equipe pode responder a solicitações pendentes.
+    if (
+        participacao.equipe.criador_id == request.user.id
+        and participacao.status == "pendente"
+        and resposta in ["aceito", "recusado"]
+    ):
+        participacao.status = resposta
+        participacao.save(update_fields=["status"])
+
+    return redirect("equipes")
+
+
+@login_required
 def perfil_equipe(request, usuario_id):
-
-    if not teste_local(request):
-        return redirect("home")
-
     usuario = get_object_or_404(User, id=usuario_id)
-
-    esportes = PerfilEsporte.objects.filter(usuario=usuario)
+    esportes = PerfilEsporte.objects.filter(
+        usuario=usuario
+    ).select_related("esporte")
 
     return render(request, "perfil_equipe.html", {
         "usuario": usuario,
@@ -934,104 +956,60 @@ def perfil_equipe(request, usuario_id):
     })
 
 
-# Mensagens
-# Mostrar as conversas do jogador
+# Mensagens: conversas reais entre contas autenticadas com match aceito.
+@login_required
 def minhas_conversas(request):
+    ids_bloqueados = ids_usuarios_bloqueados(request.user)
+    matches = Match.objects.filter(
+        Q(usuario_1=request.user) | Q(usuario_2=request.user)
+    ).select_related("usuario_1", "usuario_2").order_by("-data_hora")
 
-    if not teste_local(request):
-        return redirect("home")
-
-    usuario = jogador_atual(request)
-
-    # Buscar as conversas existentes
-    todas_conversas = Conversa.objects.all()
-
-    minhas = []
-
-    for conversa in todas_conversas:
-
-        match = conversa.match
-
-        if match.usuario_1 == usuario:
-            minhas.append(conversa)
-
-        elif match.usuario_2 == usuario:
-            minhas.append(conversa)
-
-    # Jogadores disponíveis para iniciar uma conversa
-    jogadores = User.objects.filter(
-        username__startswith="teste_equipe_"
-    ).exclude(id=usuario.id)
+    matches_visiveis = []
+    for match in matches:
+        outro = match.usuario_2 if match.usuario_1_id == request.user.id else match.usuario_1
+        if outro.id not in ids_bloqueados:
+            matches_visiveis.append(match)
 
     return render(request, "conversas.html", {
-        "conversas": minhas,
-        "jogadores": jogadores,
-        "usuario_atual": usuario
+        "matches": matches_visiveis,
+        "usuario_atual": request.user,
     })
 
 
-# Abrir uma conversa e enviar mensagens
+@login_required
 def chat(request, usuario_id):
+    destinatario = get_object_or_404(User, pk=usuario_id, is_active=True)
 
-    if not teste_local(request):
-        return redirect("home")
-
-    usuario = jogador_atual(request)
-
-    destinatario = get_object_or_404(User, id=usuario_id)
-    if not destinatario.username.startswith("teste_equipe_"):
+    if destinatario == request.user:
+        messages.error(request, "Você não pode conversar consigo mesmo.")
         return redirect("minhas_conversas")
 
-    # Impedir conversa consigo mesmo
-    if usuario == destinatario:
+    if destinatario.id in ids_usuarios_bloqueados(request.user):
+        messages.error(request, "Não é possível abrir esta conversa porque existe um bloqueio entre as contas.")
         return redirect("minhas_conversas")
 
-    # Buscar um match existente entre os dois
     match = Match.objects.filter(
-        usuario_1=usuario,
-        usuario_2=destinatario
+        Q(usuario_1=request.user, usuario_2=destinatario)
+        | Q(usuario_1=destinatario, usuario_2=request.user)
     ).first()
-
     if match is None:
-        match = Match.objects.filter(
-            usuario_1=destinatario,
-            usuario_2=usuario
-        ).first()
+        messages.info(request, "A conversa só fica disponível depois de um match.")
+        return redirect("minhas_conversas")
 
-    # Se ainda não existe, criar
-    if match is None:
-        match = Match.objects.create(
-            usuario_1=usuario,
-            usuario_2=destinatario
-        )
+    conversa, _ = Conversa.objects.get_or_create(match=match)
 
-    # Buscar ou criar a conversa
-    conversa, criada = Conversa.objects.get_or_create(
-        match=match
-    )
-
-    # Enviar mensagem
     if request.method == "POST":
-
         texto = request.POST.get("texto", "").strip()
-
         if texto:
-
             Mensagem.objects.create(
                 conversa=conversa,
-                remetente=usuario,
-                texto=texto
+                remetente=request.user,
+                texto=texto,
             )
-
-            return redirect("chat", usuario_id=destinatario.id)
-
-    # Buscar mensagens antigas
-    mensagens = Mensagem.objects.filter(
-        conversa=conversa
-    )
+        return redirect("chat", usuario_id=destinatario.id)
 
     return render(request, "chat.html", {
         "destinatario": destinatario,
-        "usuario_atual": usuario,
-        "mensagens": mensagens
+        "usuario_atual": request.user,
+        "mensagens": Mensagem.objects.filter(conversa=conversa).select_related("remetente"),
     })

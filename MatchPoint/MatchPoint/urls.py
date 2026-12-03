@@ -29,6 +29,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.home, name="home"),
     path("como-funciona/", views.como_funciona, name="como_funciona"),
+    path("termos/", views.termos_uso, name="termos"),
+    path("privacidade/", views.politica_privacidade, name="privacidade"),
     path("editar-usuario/", views.editar_usuario, name="editar_usuario"),
     path("cadastro/", views.cadastro_usuario, name="cadastro"),
     path("usuarios/", views.lista_de_usuarios, name="lista_de_usuarios"),
@@ -45,12 +47,7 @@ urlpatterns = [
     path("sugestoes/", views.sugestoes_parceiros, name="sugestoes_parceiros"),
     # Sistema de equipes
     path("equipes/", views.equipes, name="equipes"),
-    path(
-        "trocar-jogador/",
-        views.trocar_jogador,
-        name="trocar_jogador"
-    ),
-    path(
+path(
         "solicitar-entrada/<int:equipe_id>/",
         views.solicitar_entrada,
         name="solicitar_entrada"
@@ -76,6 +73,11 @@ urlpatterns = [
         name="chat"
     ),
     path("accounts/", include("django.contrib.auth.urls")),
+    # Segurança integrada aos perfis dos jogadores e à página Meu perfil.
+    path("bloquear/<int:usuario_id>/", views.bloquear_jogador, name="bloquear_jogador"),
+    path("desbloquear/<int:usuario_id>/", views.desbloquear_jogador, name="desbloquear_jogador"),
+    path("denunciar/<int:usuario_id>/", views.denunciar_jogador, name="denunciar_jogador"),
+    path("seguranca/", views.seguranca, name="seguranca"),
 ]
 
 

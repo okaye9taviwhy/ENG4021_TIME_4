@@ -1,0 +1,23 @@
+<header class="mp-navbar">
+    <a href="{% url 'home' %}" class="mp-logo">match<span>point</span><b>.</b></a>
+    <nav class="mp-nav" aria-label="Navegação principal">
+        <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}mp-active{% endif %}">Início</a>
+        <a href="{% url 'como_funciona' %}" class="{% if request.resolver_match.url_name == 'como_funciona' %}mp-active{% endif %}">Como funciona</a>
+        {% if user.is_authenticated %}
+            <a href="{% url 'encontrar_parceiros' %}" class="{% if request.resolver_match.url_name == 'encontrar_parceiros' or request.resolver_match.url_name == 'sugestoes_parceiros' or request.resolver_match.url_name == 'meus_interesses' or request.resolver_match.url_name == 'perfil_publico' %}mp-active{% endif %}">Encontrar parceiros</a>
+            <a href="{% url 'agendar_quadras' %}" class="{% if request.resolver_match.url_name == 'agendar_quadras' %}mp-active{% endif %}">Agendar quadras</a>
+            <a href="{% url 'amistosos' %}" class="{% if request.resolver_match.url_name == 'amistosos' %}mp-active{% endif %}">Amistosos</a>
+            <a href="{% url 'equipes' %}" class="{% if request.resolver_match.url_name == 'equipes' %}mp-active{% endif %}">Equipes</a>
+            <a href="{% url 'minhas_conversas' %}" class="{% if request.resolver_match.url_name == 'minhas_conversas' or request.resolver_match.url_name == 'chat' %}mp-active{% endif %}">Mensagens</a>
+            <a href="{% url 'editar_usuario' %}" class="{% if request.resolver_match.url_name == 'editar_usuario' %}mp-active{% endif %}">Meu perfil</a>
+        {% endif %}
+    </nav>
+    <div class="mp-actions">
+        {% if user.is_authenticated %}
+            <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="mp-logout">Sair</button></form>
+        {% else %}
+            <a href="{% url 'login_usuario' %}" class="mp-login">Entrar</a>
+            <a href="{% url 'cadastro' %}" class="mp-signup">Criar conta <span aria-hidden="true">↗</span></a>
+        {% endif %}
+    </div>
+</header>

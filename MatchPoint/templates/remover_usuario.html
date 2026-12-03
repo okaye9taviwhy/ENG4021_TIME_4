@@ -1,26 +1,36 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MatchPoint - Remover usuário</title>
-    <link rel="stylesheet" href="estilo.css">
+    <title>MatchPoint - Excluir conta</title>
+    <link rel="stylesheet" href="{% static 'estilo.css' %}">
+    <link rel="stylesheet" href="{% static 'remover.css' %}">
 </head>
-<body>
-    <a class="inicio" href="#">Início</a>
+<body class="remover-page">
+    {% include "partials/navbar.html" %}
 
-    <main class="centro">
-        <h1 class="titulo">Remover usuário</h1>
+    <main class="remover-centro">
+        <section class="remover-cartao">
+            <div class="remover-icone">!</div>
+            <span class="remover-eyebrow">AÇÃO PERMANENTE</span>
+            <h1>Excluir sua conta<span>.</span></h1>
+            <p class="remover-descricao">
+                Você está prestes a excluir sua conta do MatchPoint.
+            </p>
 
-        <form class="cartao" method="post">
-            <h2>Tem certeza?</h2>
-            <p class="texto">Ao remover o usuário, todos os dados dele serão apagados. Essa ação não pode ser desfeita.</p>
-
-            <div class="botoes">
-                <a class="botao botao-cancelar" href="login.html">Cancelar</a>
-                <button type="submit" class="botao botao-remover">Remover</button>
+            <div class="remover-aviso">
+                <strong>Tem certeza de que deseja continuar?</strong>
+                <p>Sua conta, perfil, foto e dados associados serão excluídos. Esta ação não pode ser desfeita.</p>
             </div>
-        </form>
+
+            <form method="post" action="{% url 'remover_usuario' %}">
+                {% csrf_token %}
+                <button type="submit" class="remover-botao">Sim, excluir minha conta</button>
+                <a class="remover-cancelar" href="{% url 'editar_usuario' %}">Não, voltar ao perfil</a>
+            </form>
+        </section>
     </main>
 </body>
 </html>

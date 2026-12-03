@@ -7,15 +7,13 @@
     <meta charset="UTF-8">
     <title>Perfil do Jogador - MatchPoint</title>
 
+    <link rel="stylesheet" href="{% static 'estilo.css' %}">
     <link rel="stylesheet" href="{% static 'equipes.css' %}">
 </head>
 
 <body>
 
-<header>
-    <a href="{% url 'home' %}">MatchPoint</a>
-    <a href="{% url 'equipes' %}">Voltar para equipes</a>
-</header>
+{% include "partials/navbar.html" %}
 
 <main>
 

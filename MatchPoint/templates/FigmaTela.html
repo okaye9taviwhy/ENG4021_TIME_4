@@ -14,36 +14,7 @@
 
 <body class="home-page">
 
-    <header class="home-navbar">
-        <a href="{% url 'home' %}" class="home-logo">
-            match<span>point</span><span class="logo-dot">.</span>
-        </a>
-<nav class="home-nav" aria-label="Navegação principal">
-            <a href="{% url 'home' %}" class="nav-active">Início</a>
-            <a href="{% url 'encontrar_parceiros' %}">Encontrar parceiros</a>
-            <a href="{% url 'agendar_quadras' %}">Agendar quadras</a>
-            <a href="{% url 'amistosos' %}">Amistosos</a>
-            <a href="{% url 'como_funciona' %}">Como funciona</a>
-            <a href="{% url 'editar_usuario' %}">Meu perfil</a>
-
-        </nav>
-
-        <div class="home-actions">
-            {% if user.is_authenticated %}
-                <form action="{% url 'logout' %}" method="post">
-                    {% csrf_token %}
-                    <button type="submit">Sair</button>
-                </form>
-            {% else %}
-            <a href="{% url 'login_usuario' %}" class="home-login">
-                Entrar
-            </a>
-                <a href="{% url 'cadastro' %}" class="home-signup">
-                    Criar conta <span aria-hidden="true">↗</span>
-                </a>
-            {% endif %}
-        </div>
-    </header>
+    {% include "partials/navbar.html" %}
 
     <main>
         <section class="home-hero">
@@ -172,6 +143,10 @@
             </a>
             <p>Feito para quem não quer ficar fora do jogo.</p>
             <span>© MatchPoint</span>
+            <span>
+                <a href="{% url 'termos' %}">Termos de Uso</a> ·
+                <a href="{% url 'privacidade' %}">Política de Privacidade</a>
+            </span>
         </footer>
     </main>
 

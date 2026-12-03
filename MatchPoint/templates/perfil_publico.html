@@ -11,22 +11,14 @@
 </head>
 
 <body class="parceiros-page">
-    <header class="parceiros-navbar">
-        <a href="{% url 'home' %}" class="parceiros-logo">
-            match<span>point</span><b>.</b>
-        </a>
-
-        <nav class="parceiros-nav">
-            <a href="{% url 'home' %}">Início</a>
-            <a href="{% url 'encontrar_parceiros' %}" class="parceiros-nav-ativo">Encontrar parceiros</a>
-            <a href="{% url 'agendar_quadras' %}">Agendar quadras</a>
-            <a href="{% url 'amistosos' %}">Amistosos</a>
-            <a href="{% url 'como_funciona' %}">Como funciona</a>
-            <a href="{% url 'editar_usuario' %}">Meu perfil</a>
-        </nav>
-    </header>
+    {% include "partials/navbar.html" %}
 
     <main class="parceiros-main perfil-main">
+        {% if messages %}
+            <div class="perfil-mensagens" role="status">
+                {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+            </div>
+        {% endif %}
         <a href="{% url 'encontrar_parceiros' %}" class="perfil-voltar">← Encontrar parceiros</a>
 
         <article class="perfil-cartao">
@@ -78,8 +70,12 @@
                 {% if e_voce %}
                     <span class="perfil-selo">Este é o seu perfil</span>
                     <a href="{% url 'editar_usuario' %}" class="parceiros-botao">Editar meu perfil</a>
+                {% elif interacao_bloqueada %}
+                    <p class="perfil-selo">A interação entre essas contas está indisponível.</p>
+                {% elif chat_disponivel %}
+                    <a href="{% url 'chat' jogador.id %}" class="parceiros-botao">Conversar</a>
                 {% elif interesse_enviado %}
-                    <span class="perfil-selo perfil-selo-verde">Interesse enviado ✓</span>
+                    <span class="perfil-selo perfil-selo-verde">Interesse enviado</span>
                 {% else %}
                     <form method="post" action="{% url 'demonstrar_interesse' jogador.id %}">
                         {% csrf_token %}
@@ -87,6 +83,42 @@
                     </form>
                 {% endif %}
             </div>
+
+            {% if not e_voce %}
+                <section class="perfil-secao" style="margin-top:24px;">
+                    <h2>Segurança</h2>
+                    {% if bloqueado_por_mim %}
+                        <p>Você bloqueou este jogador.</p>
+                        <form method="post" action="{% url 'desbloquear_jogador' jogador.id %}">
+                            {% csrf_token %}<input type="hidden" name="next" value="perfil">
+                            <button type="submit" class="parceiros-botao">Desbloquear jogador</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'bloquear_jogador' jogador.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="parceiros-botao">Bloquear jogador</button>
+                        </form>
+                    {% endif %}
+                    <details style="margin-top:18px;">
+                        <summary>Denunciar este jogador</summary>
+                        <form method="post" action="{% url 'denunciar_jogador' jogador.id %}" style="margin-top:12px;">
+                            {% csrf_token %}
+                            <label for="motivo-denuncia">Motivo</label>
+                            <select id="motivo-denuncia" name="motivo" required>
+                                <option value="">Selecione</option>
+                                <option value="Assédio ou ameaça">Assédio ou ameaça</option>
+                                <option value="Perfil falso">Perfil falso</option>
+                                <option value="Spam ou golpe">Spam ou golpe</option>
+                                <option value="Conteúdo inadequado">Conteúdo inadequado</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                            <label for="descricao-denuncia">Descreva o ocorrido</label>
+                            <textarea id="descricao-denuncia" name="descricao" rows="4" required></textarea>
+                            <button type="submit" class="parceiros-botao">Enviar denúncia</button>
+                        </form>
+                    </details>
+                </section>
+            {% endif %}
         </article>
     </main>
 </body>
