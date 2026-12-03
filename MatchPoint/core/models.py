@@ -1,7 +1,5 @@
-
 from django.conf import settings
 from django.db import models
-
 
 
 class PerfilUsuario(models.Model):
@@ -11,20 +9,17 @@ class PerfilUsuario(models.Model):
         related_name="perfil"
     )
     foto = models.URLField(blank=True)
-    
     foto_arquivo = models.ImageField(
-    upload_to="perfis/",
-    blank=True,
-    null=True
-)
+        upload_to="perfis/",
+        blank=True,
+        null=True
+    )
     latitude = models.DecimalField(
         max_digits=9, decimal_places=6, null=True, blank=True
     )
     longitude = models.DecimalField(
         max_digits=9, decimal_places=6, null=True, blank=True
     )
-
-    # New registration information
     idade = models.PositiveSmallIntegerField(null=True, blank=True)
     tempo_jogo = models.CharField(max_length=30, blank=True)
     dias_disponiveis = models.JSONField(default=list, blank=True)
@@ -33,7 +28,6 @@ class PerfilUsuario(models.Model):
 
     def __str__(self):
         return self.usuario.username
-
 
 
 class Esporte(models.Model):
@@ -142,6 +136,7 @@ class Interesse(models.Model):
     def __str__(self):
         return f"{self.usuario_origem} -> {self.usuario_destino}"
 
+
 class Equipe(models.Model):
     nome = models.CharField(max_length=100)
     esporte = models.ForeignKey(Esporte, on_delete=models.CASCADE)
@@ -165,22 +160,18 @@ class ParticipacaoEquipe(models.Model):
     def __str__(self):
         return self.usuario.username
 
-# SISTEMA DE BLOQUEIOS E DENUNCIAS - SPRINT FINAL
 
 class Bloqueio(models.Model):
-
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="bloqueios_realizados"
     )
-
     bloqueado = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="bloqueios_recebidos"
     )
-
     data_hora = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -191,32 +182,24 @@ class Bloqueio(models.Model):
 
 
 class Denuncia(models.Model):
-
     denunciante = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="denuncias_realizadas"
     )
-
     denunciado = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="denuncias_recebidas"
     )
-
     motivo = models.CharField(max_length=100)
-
     descricao = models.TextField()
-
-    status = models.CharField(
-        max_length=30,
-        default="Pendente"
-    )
-
+    status = models.CharField(max_length=30, default="Pendente")
     data_hora = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"Denuncia {self.id} - {self.motivo}"
+
 
 class AceiteLegal(models.Model):
     """Registra a versão dos documentos legais aceita no cadastro."""
