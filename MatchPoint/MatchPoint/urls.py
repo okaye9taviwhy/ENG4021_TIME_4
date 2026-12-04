@@ -66,6 +66,7 @@ urlpatterns = [
 
     # Autenticação
     path("accounts/", include("django.contrib.auth.urls")),
+    path("usuario/", include("usuario.urls")),
 
     # Segurança integrada aos perfis
     path(
